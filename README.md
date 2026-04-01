@@ -1,0 +1,523 @@
+# convert2ulaw.sh - Audio Conversion Script for AllStarLink
+
+A robust Bash script that converts audio files to μ-law (u-law) encoded format suitable for AllStarLink radio networks and telecommunication systems.
+
+## Overview
+
+This script converts various audio formats to μ-law encoded raw audio files optimized for radio communication systems. It features atomic file operations, comprehensive error handling, and optional silence stripping.
+
+## Features
+
+- **Multiple Input Formats**: Supports WAV, MP3, OGG, FLAC, AIFF, and more
+- **μ-law Encoding**: G.711 standard for telecommunication systems
+- **Atomic Operations**: Safe file conversion with temporary files
+- **Error Handling**: Comprehensive validation and error reporting
+- **Silence Stripping**: Optional removal of leading/trailing silence
+- **Force Overwrite**: Optional overwrite protection
+- **Professional Quality**: 8000 Hz mono output with gain normalization
+
+## Requirements
+
+### System Dependencies
+
+- **Linux/Unix system** with Bash 4.0+
+- **SoX (Sound eXchange)** audio processing utility
+
+### Installing SoX
+
+#### Debian/Ubuntu/Raspberry Pi OS
+
+```bash
+sudo apt update
+sudo apt install sox
+```
+
+#### CentOS/RHEL/Fedora
+
+```bash
+sudo yum install sox
+# or on newer systems
+sudo dnf install sox
+```
+
+#### Arch Linux
+
+```bash
+sudo pacman -S sox
+```
+
+## Installation
+
+### Option 1: System-wide Installation (Recommended)
+
+1. **Copy the script to system bin directory:**
+
+   ```bash
+   sudo cp convert2ulaw.sh /usr/local/bin/convert2ulaw
+   ```
+
+2. **Make the script executable:**
+
+   ```bash
+   sudo chmod +x /usr/local/bin/convert2ulaw
+   ```
+
+3. **Verify installation:**
+
+   ```bash
+   convert2ulaw -h
+   ```
+
+### Option 2: User-local Installation
+
+1. **Create personal bin directory (if it doesn't exist):**
+
+   ```bash
+   mkdir -p ~/bin
+   ```
+
+2. **Copy the script:**
+
+   ```bash
+   cp convert2ulaw.sh ~/bin/convert2ulaw
+   ```
+
+3. **Make it executable:**
+
+   ```bash
+   chmod +x ~/bin/convert2ulaw
+   ```
+
+4. **Add to PATH (add to ~/.bashrc or ~/.profile):**
+
+   ```bash
+   echo 'export PATH="$HOME/bin:$PATH"' >> ~/.bashrc
+   source ~/.bashrc
+   ```
+
+### Option 3: Run from Current Directory
+
+```bash
+chmod +x convert2ulaw.sh
+./convert2ulaw.sh input.wav
+```
+
+## Usage
+
+### Basic Syntax
+
+```bash
+convert2ulaw [-f] [-s] <input_audio_file> [output_filename]
+```
+
+### Environment Variables
+
+For advanced silence configuration, you can set these environment variables:
+
+- **`CONVERT_SILENCE_DURATION`**: Silence duration in seconds (default: 0.15)
+- **`CONVERT_SILENCE_THRESHOLD`**: Silence threshold percentage (default: 0.5%)
+
+Both variables only take effect when using the `-s` (strip silence) option.
+
+### Parameters
+
+- **`input_audio_file`** (required): Path to the source audio file
+- **`output_filename`** (optional): Name of the output file
+  - If not specified, defaults to `<input_filename>.ul`
+
+### Options
+
+- **`-f`**: Force overwrite of output file if it exists
+- **`-s`**: Strip leading and trailing silence (default: off)
+- **`-h`**: Show help and usage information
+
+### Examples
+
+#### Basic Conversion
+
+```bash
+convert2ulaw announcement.wav
+# Creates: announcement.ul
+```
+
+#### Specify Output Filename
+
+```bash
+convert2ulaw announcement.mp3 custom_name.ul
+# Creates: custom_name.ul
+```
+
+#### Force Overwrite
+
+```bash
+convert2ulaw -f announcement.wav existing_file.ul
+# Overwrites: existing_file.ul
+```
+
+#### Strip Silence
+
+```bash
+convert2ulaw -s announcement.mp3 clean_output.ul
+# Removes silence from beginning and end
+```
+
+#### Combined Options
+
+```bash
+convert2ulaw -f -s announcement.wav existing_file.ul
+# Force overwrite and strip silence
+```
+
+#### Custom Silence Settings
+
+```bash
+# More aggressive silence stripping
+CONVERT_SILENCE_DURATION=0.1 CONVERT_SILENCE_THRESHOLD=1% convert2ulaw -s announcement.mp3
+
+# Less aggressive silence stripping
+CONVERT_SILENCE_DURATION=0.3 CONVERT_SILENCE_THRESHOLD=0.3% convert2ulaw -s announcement.wav
+
+# Only duration, keep default threshold
+CONVERT_SILENCE_DURATION=0.2 convert2ulaw -s input.wav
+
+# Only threshold, keep default duration
+CONVERT_SILENCE_THRESHOLD=0.8% convert2ulaw -s input.wav
+```
+
+#### Environment Variable Persistence
+
+```bash
+# Set for current session
+export CONVERT_SILENCE_DURATION=0.1
+export CONVERT_SILENCE_THRESHOLD=1%
+convert2ulaw -s file1.wav
+convert2ulaw -s file2.wav
+
+# Add to ~/.bashrc for permanent settings
+echo 'export CONVERT_SILENCE_DURATION=0.1' >> ~/.bashrc
+echo 'export CONVERT_SILENCE_THRESHOLD=1%' >> ~/.bashrc
+```
+
+## Technical Specifications
+
+### Input Formats Supported
+
+SoX supports a wide range of input formats:
+
+- **WAV** (.wav)
+- **MP3** (.mp3)
+- **OGG Vorbis** (.ogg)
+- **FLAC** (.flac)
+- **AIFF** (.aiff)
+- **AU** (.au)
+- **RAW** (.raw)
+- And many more...
+
+### Output Format
+
+- **File Extension**: `.ul` (convention for μ-law files)
+- **Audio Encoding**: μ-law (G.711 standard)
+- **Sample Rate**: 8000 Hz
+- **Channels**: Mono (1 channel)
+- **Bit Depth**: 8-bit (μ-law compressed)
+- **File Type**: Raw audio data (no header)
+
+### Audio Processing
+
+#### Standard Processing
+
+- Resample to 8000 Hz
+- Convert to mono
+- Apply μ-law encoding
+- Normalize audio gain
+
+#### With Silence Stripping (-s flag)
+
+- Remove leading silence (configurable duration below threshold)
+- Remove trailing silence (configurable duration below threshold)
+- Normalize audio gain
+
+#### Environment Variables for Silence Configuration
+
+- **`CONVERT_SILENCE_DURATION`**: Duration in seconds (default: 0.15)
+  - Minimum silence duration to consider for removal
+  - Accepts decimal values (e.g., 0.1, 0.25, 0.5)
+  
+- **`CONVERT_SILENCE_THRESHOLD`**: Threshold percentage (default: 0.5%)
+  - Audio level below which is considered silence
+  - Accepts values with or without % suffix (e.g., 0.5%, 1%, 0.3)
+
+## Use Cases
+
+### AllStarLink Integration
+
+- **Node Announcements**: Convert voice messages for radio nodes
+- **Custom Audio Files**: Create personalized audio prompts
+- **System Sounds**: Generate alert sounds for node operations
+- **Voice Prompts**: Convert recorded messages for IVR systems
+
+### Telecommunications
+
+- **VoIP Systems**: Prepare audio for Voice over IP applications
+- **PBX Systems**: Create audio for phone systems
+- **Radio Broadcasting**: Convert audio for radio transmission
+- **Emergency Alerts**: Generate standardized alert messages
+
+## Error Handling
+
+The script includes comprehensive error handling:
+
+### Validation Checks
+
+- **SoX Availability**: Verifies SoX is installed
+- **Input File**: Checks existence, readability, and non-empty
+- **Output Directory**: Verifies write permissions
+- **File Conflicts**: Prevents accidental overwrites (unless -f used)
+
+### Common Error Messages
+
+#### "sox is not installed"
+
+```bash
+Solution: sudo apt install sox  # or appropriate package manager
+```
+
+#### "Input file does not exist"
+
+```bash
+Solution: Verify the input file path and spelling
+```
+
+#### "Input file is not readable"
+
+```bash
+Solution: Check file permissions: ls -l input_file
+```
+
+#### "Input file is empty"
+
+```bash
+Solution: Verify the file contains audio data
+```
+
+#### "Cannot write to output directory"
+
+```bash
+Solution: Check directory permissions or use sudo
+```
+
+#### "Output file already exists"
+
+```bash
+Solution: Use -f flag to overwrite or choose different name
+```
+
+#### "Conversion failed"
+
+```bash
+Solution: Check input file format compatibility and disk space
+```
+
+#### Environment Variable Errors
+
+```bash
+# Invalid silence duration
+"Invalid silence duration: X. Must be a positive number."
+Solution: Use a positive decimal number (e.g., 0.1, 0.15, 0.3)
+
+# Invalid silence threshold  
+"Invalid silence threshold: X. Must be a number optionally followed by %."
+Solution: Use a number with optional % (e.g., 0.5%, 1%, 0.3)
+```
+
+## Exit Codes
+
+- **0**: Success (conversion completed)
+- **1**: Usage error (invalid arguments, help requested)
+- **2**: Runtime error (file issues, conversion failure)
+
+## Security Considerations
+
+- **Atomic Operations**: Uses temporary files to prevent data corruption
+- **Input Validation**: Comprehensive file path and permission checks
+- **Safe Cleanup**: Automatic removal of temporary files
+- **No External Dependencies**: Minimal attack surface
+- **Process Safety**: Multiple instances can run simultaneously
+
+## Performance Notes
+
+- **Processing Time**: Depends on input file size and system performance
+- **File Size**: μ-law compression typically reduces file size by ~50%
+- **CPU Usage**: Moderate during conversion process
+- **Memory Usage**: Low to moderate, depends on input file size
+- **Disk Space**: Requires space for both input and temporary files
+
+## Troubleshooting
+
+### Conversion Quality Issues
+
+#### Poor Audio Quality
+
+```bash
+# Check input source quality
+# Verify original file isn't heavily compressed
+# Consider adjusting silence thresholds if needed
+```
+
+#### Silence Not Removed
+
+```bash
+# Verify -s flag is used
+# Check if silence exceeds threshold (0.5%)
+# Consider adjusting silence parameters in script
+```
+
+### Permission Issues
+
+#### Script Not Found
+
+```bash
+# Verify installation location
+# Check PATH variable: echo $PATH
+# Use full path if needed: /usr/local/bin/convert2ulaw
+```
+
+#### Permission Denied
+
+```bash
+# Make script executable: chmod +x convert2ulaw
+# Check directory permissions
+# Use sudo if system-wide installation required
+```
+
+### SoX-Specific Issues
+
+#### Unsupported Format
+
+```bash
+# Check SoX format support: sox --help
+# Update SoX: sudo apt update && sudo apt upgrade sox
+# Convert to intermediate format first if needed
+```
+
+#### SoX Installation Issues
+
+```bash
+# Install development packages if needed
+# Check system architecture compatibility
+# Consider building from source if package unavailable
+```
+
+## Advanced Usage
+
+### Batch Processing
+
+#### Convert Multiple Files
+
+```bash
+# Using find and xargs
+find . -name "*.wav" -exec convert2ulaw {} \;
+
+# Using a loop
+for file in *.wav; do
+    convert2ulaw -s "$file"
+done
+```
+
+#### Parallel Processing
+
+```bash
+# Using GNU parallel
+ls *.wav | parallel -j 4 convert2ulaw {}
+
+# Using background processes
+for file in *.wav; do
+    convert2ulaw "$file" &
+done
+wait
+```
+
+### Integration with Other Tools
+
+#### AllStarLink Node Setup
+
+```bash
+# Convert and copy to node audio directory
+convert2ulaw announcement.wav
+cp announcement.ul /etc/asterisk/sounds/
+```
+
+#### Automated Processing
+
+```bash
+# Watch directory and convert new files
+inotifywait -m . -e create --format '%f' |
+    while read file; do
+        if [[ "$file" =~ \.(wav|mp3|ogg)$ ]]; then
+            convert2ulaw -s "$file"
+        fi
+    done
+```
+
+## Script Customization
+
+### Modifying Silence Parameters
+
+Edit the silence thresholds in the script:
+
+```bash
+# Current settings:
+SOX_SILENCE_ARGS="silence 1 0.15 0.5% reverse silence 1 0.15 0.5% reverse"
+
+# More aggressive stripping:
+SOX_SILENCE_ARGS="silence 1 0.1 1% reverse silence 1 0.1 1% reverse"
+
+# Less aggressive stripping:
+SOX_SILENCE_ARGS="silence 1 0.3 0.3% reverse silence 1 0.3 0.3% reverse"
+```
+
+### Changing Output Format
+
+Modify the SoX command to output different formats:
+
+```bash
+# For WAV output:
+-t wav "$TEMP_FILE"
+
+# For different sample rate:
+-r 16000 "$TEMP_FILE"
+```
+
+## Contributing
+
+To contribute improvements to this script:
+
+1. **Test thoroughly** with various audio formats
+2. **Maintain compatibility** with existing AllStarLink systems
+3. **Update documentation** for any new features
+4. **Follow Bash best practices** for scripting
+5. **Consider edge cases** and error conditions
+
+## License
+
+This script follows the same license as the AllStarLink project. Please refer to the project's LICENSE file for specific terms.
+
+## Support
+
+For issues related to:
+
+- **AllStarLink integration**: Contact AllStarLink community
+- **SoX issues**: Consult SoX documentation and community
+- **Script bugs**: Report to the script maintainer
+
+## Version History
+
+- **v1.0**: Initial release with basic conversion
+- **v1.1**: Added atomic file operations and error handling
+- **v1.2**: Added silence stripping option (-s flag)
+- **v1.3**: Enhanced input validation and documentation
+- **v1.4**: Added silence stripping configuration via environment variable
+
+---
+
+*This script is designed specifically for AllStarLink radio networks but can be used for any telecommunication audio conversion needs.*
