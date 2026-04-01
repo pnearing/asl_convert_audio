@@ -5,11 +5,12 @@
 # Purpose: Converts audio files to μ-law (u-law) encoded format suitable for
 #          telecommunication systems, particularly AllStarLink radio networks.
 #
-# Usage: ./convert2ulaw.sh [-f] [-s] <input_audio_file> [output_filename]
+# Usage: ./convert2ulaw.sh [-f] [-s] [-g] <input_audio_file> [output_filename]
 #
 # Options:
 #   -f    Force overwrite of output file if it exists
 #   -s    Strip leading and trailing silence (default: off)
+#   -g    Enable gain normalization (default: off)
 #
 # Environment Variables (for silence configuration):
 #   CONVERT_SILENCE_DURATION     : Silence duration in seconds (default: 0.15)
@@ -52,6 +53,9 @@ FORCE=0
 # Strip silence flag (0 = no stripping, 1 = strip silence)
 STRIP_SILENCE=0
 
+# Gain normalization flag (0 = no gain, 1 = apply gain normalization)
+GAIN_NORMALIZE=0
+
 # Set silence parameters from environment variables or use defaults
 SILENCE_DURATION=${CONVERT_SILENCE_DURATION:-0.15}
 SILENCE_THRESHOLD=${CONVERT_SILENCE_THRESHOLD:-0.5%}
@@ -68,11 +72,12 @@ fi
 # Display usage information and exit
 usage() {
     cat <<EOF
-Usage: $0 [-f] [-s] <input_audio_file> [output_filename]
+Usage: $0 [-f] [-s] [-g] <input_audio_file> [output_filename]
 
 Options:
   -f    Overwrite output file if it exists
   -s    Strip leading and trailing silence (default: off)
+  -g    Enable gain normalization (default: off)
 EOF
     exit 1
 }
@@ -84,10 +89,11 @@ error() {
 }
 
 # Parse command line options using getopts
-while getopts ":fs" opt; do
+while getopts ":fsg" opt; do
     case "${opt}" in
         f) FORCE=1 ;;  # Set force flag if -f option is provided
         s) STRIP_SILENCE=1 ;;  # Set strip silence flag if -s option is provided
+        g) GAIN_NORMALIZE=1 ;;  # Set gain normalization flag if -g option is provided
         *) usage ;;    # Show usage for any other option
     esac
 done
@@ -130,10 +136,15 @@ cleanup() {
 # Set trap to cleanup on script exit, error, or interrupt
 trap cleanup EXIT INT TERM
 
-# Set SoX command arguments based on silence stripping option
+# Set SoX command arguments based on silence stripping and gain options
 SOX_SILENCE_ARGS=""
 if [[ ${STRIP_SILENCE} -eq 1 ]]; then
     SOX_SILENCE_ARGS="silence 1 ${SILENCE_DURATION} ${SILENCE_THRESHOLD} reverse silence 1 ${SILENCE_DURATION} ${SILENCE_THRESHOLD} reverse"
+fi
+
+SOX_GAIN_ARGS=""
+if [[ ${GAIN_NORMALIZE} -eq 1 ]]; then
+    SOX_GAIN_ARGS="gain -n"
 fi
 
 # Perform audio conversion using SoX with the following parameters:
@@ -142,7 +153,7 @@ fi
 # -e u-law    : μ-law encoding (G.711 standard)
 # -t raw      : Raw audio format (no header)
 # silence... : Remove leading and trailing silence (if -s flag used)
-# gain -n     : Normalize audio gain to prevent clipping
+# gain -n     : Normalize audio gain to prevent clipping (if -g flag used)
 if ! SOX_ERROR=$(
     sox "${INPUT_FILE}" \
         -r 8000 \
@@ -151,7 +162,7 @@ if ! SOX_ERROR=$(
         -t raw \
         "${TEMP_FILE}" \
         ${SOX_SILENCE_ARGS} \
-        gain -n \
+        ${SOX_GAIN_ARGS} \
         2>&1
 ); then
     error "Conversion failed for '${INPUT_FILE}': ${SOX_ERROR}"

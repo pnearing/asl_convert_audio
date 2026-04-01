@@ -1,10 +1,10 @@
 # convert2ulaw.sh - Audio Conversion Script for AllStarLink
 
-A robust Bash/SoX converter for creating AllStarLink-ready 8 kHz mono μ-law (.ul) audio from common file formats, with optional silence stripping and safe atomic writes.
+A robust Bash/SoX converter for creating AllStarLink-ready 8 kHz mono μ-law (.ul) audio from common file formats, with optional silence stripping, gain normalization, and safe atomic writes.
 
 ## Overview
 
-This script converts various audio formats to μ-law encoded raw audio files optimized for radio communication systems. It features atomic file operations, comprehensive error handling, and optional silence stripping.
+This script converts various audio formats to μ-law encoded raw audio files optimized for radio communication systems. It features atomic file operations, comprehensive error handling, and optional silence stripping and gain normalization.
 
 ## Features
 
@@ -13,8 +13,9 @@ This script converts various audio formats to μ-law encoded raw audio files opt
 - **Atomic Operations**: Safe file conversion with temporary files
 - **Error Handling**: Comprehensive validation and error reporting
 - **Silence Stripping**: Optional removal of leading/trailing silence
+- **Gain Normalization**: Optional audio gain normalization
 - **Force Overwrite**: Optional overwrite protection
-- **Professional Quality**: 8000 Hz mono output with gain normalization
+- **Professional Quality**: 8000 Hz mono output
 
 ## Requirements
 
@@ -107,7 +108,7 @@ chmod +x convert2ulaw.sh
 ### Basic Syntax
 
 ```bash
-convert2ulaw [-f] [-s] <input_audio_file> [output_filename]
+convert2ulaw [-f] [-s] [-g] <input_audio_file> [output_filename]
 ```
 
 ### Environment Variables
@@ -129,6 +130,7 @@ Both variables only take effect when using the `-s` (strip silence) option.
 
 - **`-f`**: Force overwrite of output file if it exists
 - **`-s`**: Strip leading and trailing silence (default: off)
+- **`-g`**: Enable gain normalization (default: off)
 - **`-h`**: Show help and usage information
 
 ### Examples
@@ -161,11 +163,23 @@ convert2ulaw -s announcement.mp3 clean_output.ul
 # Removes silence from beginning and end
 ```
 
+#### Enable Gain Normalization
+
+```bash
+convert2ulaw -g announcement.wav normalized_output.ul
+# Applies gain normalization to prevent clipping
+```
+
 #### Combined Options
 
 ```bash
 convert2ulaw -f -s announcement.wav existing_file.ul
 # Force overwrite and strip silence
+```
+
+```bash
+convert2ulaw -f -s -g announcement.wav existing_file.ul
+# Force overwrite, strip silence, and apply gain normalization
 ```
 
 #### Custom Silence Settings
@@ -229,13 +243,13 @@ SoX supports a wide range of input formats:
 - Resample to 8000 Hz
 - Convert to mono
 - Apply μ-law encoding
-- Normalize audio gain
+- Normalize audio gain (if -g flag used)
 
 #### With Silence Stripping (-s flag)
 
 - Remove leading silence (configurable duration below threshold)
 - Remove trailing silence (configurable duration below threshold)
-- Normalize audio gain
+- Normalize audio gain (if -g flag used)
 
 #### Environment Variables for Silence Configuration
 
@@ -368,6 +382,12 @@ Solution: Use a number with optional % (e.g., 0.5%, 1%, 0.3)
 - Check if silence exceeds threshold (0.5%)
 - Consider adjusting silence parameters in script
 
+#### Gain Not Applied
+
+- Verify -g flag is used
+- Check if input audio already has optimal levels
+- Gain normalization is disabled by default for safety
+
 ### Permission Issues
 
 #### Script Not Found
@@ -410,6 +430,11 @@ find . -name "*.wav" -exec convert2ulaw {} \;
 for file in *.wav; do
     convert2ulaw -s "$file"
 done
+
+# With gain normalization
+for file in *.wav; do
+    convert2ulaw -s -g "$file"
+done
 ```
 
 #### Parallel Processing
@@ -443,6 +468,16 @@ inotifywait -m . -e create --format '%f' |
     while read file; do
         if [[ "$file" =~ \.(wav|mp3|ogg)$ ]]; then
             convert2ulaw -s "$file"
+        fi
+    done
+```
+
+```bash
+# Watch directory and convert new files with gain normalization
+inotifywait -m . -e create --format '%f' |
+    while read file; do
+        if [[ "$file" =~ \.(wav|mp3|ogg)$ ]]; then
+            convert2ulaw -s -g "$file"
         fi
     done
 ```
@@ -490,6 +525,7 @@ For issues related to:
 - **v1.2**: Added silence stripping option (-s flag)
 - **v1.3**: Enhanced input validation and documentation
 - **v1.4**: Added silence stripping configuration via environment variable
+- **v1.5**: Added optional gain normalization via -g flag
 
 ---
 
