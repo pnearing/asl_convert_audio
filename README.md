@@ -333,8 +333,8 @@ Solution: Use a number with optional % (e.g., 0.5%, 1%, 0.3)
 ## Exit Codes
 
 - **0**: Success (conversion completed)
-- **1**: Usage error (invalid arguments, help requested)
-- **2**: Runtime error (file issues, conversion failure)
+- **1**: Runtime error (file issues, conversion failure)
+- **2**: Usage error (invalid arguments, help requested)
 
 ## Security Considerations
 
@@ -358,55 +358,43 @@ Solution: Use a number with optional % (e.g., 0.5%, 1%, 0.3)
 
 #### Poor Audio Quality
 
-```bash
-# Check input source quality
-# Verify original file isn't heavily compressed
-# Consider adjusting silence thresholds if needed
-```
+- Check input source quality
+- Verify original file isn't heavily compressed
+- Consider adjusting silence thresholds if needed
 
 #### Silence Not Removed
 
-```bash
-# Verify -s flag is used
-# Check if silence exceeds threshold (0.5%)
-# Consider adjusting silence parameters in script
-```
+- Verify -s flag is used
+- Check if silence exceeds threshold (0.5%)
+- Consider adjusting silence parameters in script
 
 ### Permission Issues
 
 #### Script Not Found
 
-```bash
-# Verify installation location
-# Check PATH variable: echo $PATH
-# Use full path if needed: /usr/local/bin/convert2ulaw
-```
+- Verify installation location
+- Check PATH variable: echo $PATH
+- Use full path if needed: /usr/local/bin/convert2ulaw
 
 #### Permission Denied
 
-```bash
-# Make script executable: chmod +x convert2ulaw
-# Check directory permissions
-# Use sudo if system-wide installation required
-```
+- Make script executable: chmod +x convert2ulaw
+- Check directory permissions
+- Use sudo if system-wide installation required
 
 ### SoX-Specific Issues
 
 #### Unsupported Format
 
-```bash
-# Check SoX format support: sox --help
-# Update SoX: sudo apt update && sudo apt upgrade sox
-# Convert to intermediate format first if needed
-```
+- Check SoX format support: sox --help
+- Update SoX: sudo apt update && sudo apt upgrade sox
+- Convert to intermediate format first if needed
 
 #### SoX Installation Issues
 
-```bash
-# Install development packages if needed
-# Check system architecture compatibility
-# Consider building from source if package unavailable
-```
+- Install development packages if needed
+- Check system architecture compatibility
+- Consider building from source if package unavailable
 
 ## Advanced Usage
 
@@ -460,21 +448,6 @@ inotifywait -m . -e create --format '%f' |
 ```
 
 ## Script Customization
-
-### Modifying Silence Parameters
-
-Edit the silence thresholds in the script:
-
-```bash
-# Current settings:
-SOX_SILENCE_ARGS="silence 1 0.15 0.5% reverse silence 1 0.15 0.5% reverse"
-
-# More aggressive stripping:
-SOX_SILENCE_ARGS="silence 1 0.1 1% reverse silence 1 0.1 1% reverse"
-
-# Less aggressive stripping:
-SOX_SILENCE_ARGS="silence 1 0.3 0.3% reverse silence 1 0.3 0.3% reverse"
-```
 
 ### Changing Output Format
 
