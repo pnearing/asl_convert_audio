@@ -113,12 +113,14 @@ convert2ulaw [-f] [-s] [-g] <input_audio_file> [output_filename]
 
 ### Environment Variables
 
-For advanced silence configuration, you can set these environment variables:
+For advanced silence and gain configuration, you can set these environment variables:
 
 - **`CONVERT_SILENCE_DURATION`**: Silence duration in seconds (default: 0.15)
 - **`CONVERT_SILENCE_THRESHOLD`**: Silence threshold percentage (default: 0.5%)
+- **`CONVERT_NORM_DB`**: Gain normalization level in dB (optional, e.g., -3, -6)
 
-Both variables only take effect when using the `-s` (strip silence) option.
+Both silence variables only take effect when using the `-s` (strip silence) option.
+The gain variable only takes effect when using the `-g` (gain normalization) option.
 
 ### Parameters
 
@@ -182,6 +184,19 @@ convert2ulaw -f -s -g announcement.wav existing_file.ul
 # Force overwrite, strip silence, and apply gain normalization
 ```
 
+#### Custom Gain Normalization
+
+```bash
+# Normalize to -3 dB
+CONVERT_NORM_DB=-3 convert2ulaw -g announcement.mp3
+
+# Normalize to -6 dB
+CONVERT_NORM_DB=-6 convert2ulaw -g announcement.wav
+
+# Default normalization (no specific level)
+convert2ulaw -g announcement.wav
+```
+
 #### Custom Silence Settings
 
 ```bash
@@ -196,6 +211,9 @@ CONVERT_SILENCE_DURATION=0.2 convert2ulaw -s input.wav
 
 # Only threshold, keep default duration
 CONVERT_SILENCE_THRESHOLD=0.8% convert2ulaw -s input.wav
+
+# Combine custom silence and gain settings
+CONVERT_SILENCE_DURATION=0.1 CONVERT_SILENCE_THRESHOLD=1% CONVERT_NORM_DB=-3 convert2ulaw -s -g input.wav
 ```
 
 #### Environment Variable Persistence
@@ -204,12 +222,14 @@ CONVERT_SILENCE_THRESHOLD=0.8% convert2ulaw -s input.wav
 # Set for current session
 export CONVERT_SILENCE_DURATION=0.1
 export CONVERT_SILENCE_THRESHOLD=1%
-convert2ulaw -s file1.wav
-convert2ulaw -s file2.wav
+export CONVERT_NORM_DB=-3
+convert2ulaw -s -g file1.wav
+convert2ulaw -s -g file2.wav
 
 # Add to ~/.bashrc for permanent settings
 echo 'export CONVERT_SILENCE_DURATION=0.1' >> ~/.bashrc
 echo 'export CONVERT_SILENCE_THRESHOLD=1%' >> ~/.bashrc
+echo 'export CONVERT_NORM_DB=-3' >> ~/.bashrc
 ```
 
 ## Technical Specifications
@@ -251,7 +271,7 @@ SoX supports a wide range of input formats:
 - Remove trailing silence (configurable duration below threshold)
 - Normalize audio gain (if -g flag used)
 
-#### Environment Variables for Silence Configuration
+#### Environment Variables for Silence and Gain Configuration
 
 - **`CONVERT_SILENCE_DURATION`**: Duration in seconds (default: 0.15)
   - Minimum silence duration to consider for removal
@@ -260,6 +280,12 @@ SoX supports a wide range of input formats:
 - **`CONVERT_SILENCE_THRESHOLD`**: Threshold percentage (default: 0.5%)
   - Audio level below which is considered silence
   - Accepts values with or without % suffix (e.g., 0.5%, 1%, 0.3)
+
+- **`CONVERT_NORM_DB`**: Normalization level in dB (optional)
+  - Target level for gain normalization
+  - Must be between -96 dB and 0 dB
+  - Accepts negative values and 0 (e.g., -3, -6, -12)
+  - If not set, uses default SoX normalization
 
 ## Use Cases
 
@@ -342,6 +368,14 @@ Solution: Use a positive decimal number (e.g., 0.1, 0.15, 0.3)
 # Invalid silence threshold  
 "Invalid silence threshold: X. Must be a number optionally followed by %."
 Solution: Use a number with optional % (e.g., 0.5%, 1%, 0.3)
+
+# Invalid normalization level
+"Invalid normalization level: X. Must be a number (negative, or 0 dB)."
+Solution: Use a negative number or 0 (e.g., -3, -6, -12, 0)
+
+# Invalid normalization range
+"Invalid normalization level: X. Must be between -96 dB and 0 dB."
+Solution: Use a value within the valid range (e.g., -3, -6, -12)
 ```
 
 ## Exit Codes
@@ -431,8 +465,8 @@ for file in *.wav; do
     convert2ulaw -s "$file"
 done
 
-# With gain normalization
-for file in *.wav; do
+# With gain normalization and custom level
+CONVERT_NORM_DB=-6 for file in *.wav; do
     convert2ulaw -s -g "$file"
 done
 ```
@@ -475,6 +509,16 @@ inotifywait -m . -e create --format '%f' |
 ```bash
 # Watch directory and convert new files with gain normalization
 inotifywait -m . -e create --format '%f' |
+    while read file; do
+        if [[ "$file" =~ \.(wav|mp3|ogg)$ ]]; then
+            convert2ulaw -s -g "$file"
+        fi
+    done
+```
+
+```bash
+# Watch directory with custom gain level
+CONVERT_NORM_DB=-3 inotifywait -m . -e create --format '%f' |
     while read file; do
         if [[ "$file" =~ \.(wav|mp3|ogg)$ ]]; then
             convert2ulaw -s -g "$file"
