@@ -12,9 +12,10 @@
 #   -s    Strip leading and trailing silence (default: off)
 #   -g    Enable gain normalization (default: off)
 #
-# Environment Variables (for silence configuration):
+# Environment Variables (for silence and gain configuration):
 #   CONVERT_SILENCE_DURATION     : Silence duration in seconds (default: 0.15)
 #   CONVERT_SILENCE_THRESHOLD    : Silence threshold percentage (default: 0.5)
+#   CONVERT_NORM_DB             : Gain normalization level in dB (optional, e.g., -3)
 #
 # Parameters:
 #   input_audio_file    Path to the source audio file (required)
@@ -60,6 +61,9 @@ GAIN_NORMALIZE=0
 SILENCE_DURATION=${CONVERT_SILENCE_DURATION:-0.15}
 SILENCE_THRESHOLD=${CONVERT_SILENCE_THRESHOLD:-0.5%}
 
+# Set gain normalization level from environment variable (optional)
+NORM_DB=${CONVERT_NORM_DB:-}
+
 # Validate silence parameters
 if [[ ! "${SILENCE_DURATION}" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
     error "Invalid silence duration: ${SILENCE_DURATION}. Must be a positive number."
@@ -67,6 +71,17 @@ fi
 
 if [[ ! "${SILENCE_THRESHOLD}" =~ ^[0-9]+(\.[0-9]+)?%?$ ]]; then
     error "Invalid silence threshold: ${SILENCE_THRESHOLD}. Must be a number optionally followed by %."
+fi
+
+# Validate normalization level if provided
+if [[ -n "${NORM_DB}" ]]; then
+    if [[ ! "${NORM_DB}" =~ ^-?[0-9]+(\.[0-9]+)?$ ]]; then
+        error "Invalid normalization level: ${NORM_DB}. Must be a number (negative, or 0 dB)."
+    fi
+    # Convert to float for range checking
+    if (( $(echo "${NORM_DB} < -96 || ${NORM_DB} > 0" | bc -l 2>/dev/null || echo "1") )); then
+        error "Invalid normalization level: ${NORM_DB}. Must be between -96 dB and 0 dB."
+    fi
 fi
 
 # Display usage information and exit
@@ -144,7 +159,11 @@ fi
 
 SOX_GAIN_ARGS=""
 if [[ ${GAIN_NORMALIZE} -eq 1 ]]; then
-    SOX_GAIN_ARGS="gain -n"
+    if [[ -n "${NORM_DB}" ]]; then
+        SOX_GAIN_ARGS="gain --norm=${NORM_DB}"
+    else
+        SOX_GAIN_ARGS="gain --norm"
+    fi
 fi
 
 # Perform audio conversion using SoX with the following parameters:

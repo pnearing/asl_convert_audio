@@ -1,6 +1,6 @@
 # convert2ulaw.sh - Audio Conversion Script for AllStarLink
 
-A robust Bash/SoX converter for creating AllStarLink-ready 8 kHz mono μ-law (.ul) audio from common file formats, with optional silence stripping, gain normalization, and safe atomic writes.
+A robust Bash/SoX converter for creating AllStarLink-ready 8 kHz mono μ-law (.ul) audio from common file formats, with optional silence stripping,optional gain normalization, and safe atomic writes.
 
 ## Overview
 
