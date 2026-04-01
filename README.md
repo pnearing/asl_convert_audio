@@ -15,6 +15,7 @@ This script converts various audio formats to μ-law encoded raw audio files opt
 - **Silence Stripping**: Optional removal of leading/trailing silence
 - **Gain Normalization**: Optional audio gain normalization
 - **Force Overwrite**: Optional overwrite protection
+- **Input Cleanup**: Optional deletion of input files after conversion
 - **Professional Quality**: 8000 Hz mono output
 
 ## Requirements
@@ -108,7 +109,7 @@ chmod +x convert2ulaw.sh
 ### Basic Syntax
 
 ```bash
-convert2ulaw [-f] [-s] [-g] <input_audio_file> [output_filename]
+convert2ulaw [-f] [-s] [-g] [-D] <input_audio_file> [output_filename]
 ```
 
 ### Environment Variables
@@ -133,6 +134,7 @@ The gain variable only takes effect when using the `-g` (gain normalization) opt
 - **`-f`**: Force overwrite of output file if it exists
 - **`-s`**: Strip leading and trailing silence (default: off)
 - **`-g`**: Enable gain normalization (default: off)
+- **`-D`**: Delete input file after successful conversion (default: off)
 - **`-h`**: Show help and usage information
 
 ### Examples
@@ -184,6 +186,16 @@ convert2ulaw -f -s -g announcement.wav existing_file.ul
 # Force overwrite, strip silence, and apply gain normalization
 ```
 
+#### Delete Input File After Conversion
+
+```bash
+convert2ulaw -D announcement.wav
+# Converts announcement.wav to announcement.ul and deletes the original
+
+convert2ulaw -D -s -g announcement.mp3 custom_output.ul
+# Strip silence, normalize gain, convert, and delete input file
+```
+
 #### Custom Gain Normalization
 
 ```bash
@@ -212,8 +224,8 @@ CONVERT_SILENCE_DURATION=0.2 convert2ulaw -s input.wav
 # Only threshold, keep default duration
 CONVERT_SILENCE_THRESHOLD=0.8% convert2ulaw -s input.wav
 
-# Combine custom silence and gain settings
-CONVERT_SILENCE_DURATION=0.1 CONVERT_SILENCE_THRESHOLD=1% CONVERT_NORM_DB=-3 convert2ulaw -s -g input.wav
+# Combine custom silence and gain settings with input deletion
+CONVERT_SILENCE_DURATION=0.1 CONVERT_SILENCE_THRESHOLD=1% CONVERT_NORM_DB=-3 convert2ulaw -s -g -D input.wav
 ```
 
 #### Environment Variable Persistence
@@ -454,20 +466,20 @@ Solution: Use a value within the valid range (e.g., -3, -6, -12)
 
 ### Batch Processing
 
-#### Convert Multiple Files
+#### Convert Multiple Files with Input Deletion
 
 ```bash
-# Using find and xargs
-find . -name "*.wav" -exec convert2ulaw {} \;
+# Using find and xargs with input deletion
+find . -name "*.wav" -exec convert2ulaw -D {} \;
 
-# Using a loop
+# Using a loop with input deletion
 for file in *.wav; do
-    convert2ulaw -s "$file"
+    convert2ulaw -s -D "$file"
 done
 
-# With gain normalization and custom level
+# With gain normalization and custom level, plus input deletion
 CONVERT_NORM_DB=-6 for file in *.wav; do
-    convert2ulaw -s -g "$file"
+    convert2ulaw -s -g -D "$file"
 done
 ```
 
@@ -507,21 +519,21 @@ inotifywait -m . -e create --format '%f' |
 ```
 
 ```bash
-# Watch directory and convert new files with gain normalization
+# Watch directory and convert new files with input deletion
 inotifywait -m . -e create --format '%f' |
     while read file; do
         if [[ "$file" =~ \.(wav|mp3|ogg)$ ]]; then
-            convert2ulaw -s -g "$file"
+            convert2ulaw -s -g -D "$file"
         fi
     done
 ```
 
 ```bash
-# Watch directory with custom gain level
+# Watch directory with custom gain level and input deletion
 CONVERT_NORM_DB=-3 inotifywait -m . -e create --format '%f' |
     while read file; do
         if [[ "$file" =~ \.(wav|mp3|ogg)$ ]]; then
-            convert2ulaw -s -g "$file"
+            convert2ulaw -s -g -D "$file"
         fi
     done
 ```
@@ -569,7 +581,8 @@ For issues related to:
 - **v1.2**: Added silence stripping option (-s flag)
 - **v1.3**: Enhanced input validation and documentation
 - **v1.4**: Added silence stripping configuration via environment variable
-- **v1.5**: Added optional gain normalization via -g flag
+- **v1.4**: Added optional gain normalization via -g flag
+- **v1.5**: Added input file deletion option via -D flag
 
 ---
 

@@ -5,12 +5,13 @@
 # Purpose: Converts audio files to μ-law (u-law) encoded format suitable for
 #          telecommunication systems, particularly AllStarLink radio networks.
 #
-# Usage: ./convert2ulaw.sh [-f] [-s] [-g] <input_audio_file> [output_filename]
+# Usage: ./convert2ulaw.sh [-f] [-s] [-g] [-D] <input_audio_file> [output_filename]
 #
 # Options:
 #   -f    Force overwrite of output file if it exists
 #   -s    Strip leading and trailing silence (default: off)
 #   -g    Enable gain normalization (default: off)
+#   -D    Delete input file after successful conversion (default: off)
 #
 # Environment Variables (for silence and gain configuration):
 #   CONVERT_SILENCE_DURATION     : Silence duration in seconds (default: 0.15)
@@ -34,7 +35,8 @@
 # Examples:
 #   ./convert2ulaw.sh announcement.wav
 #   ./convert2ulaw.sh announcement.mp3 custom_name.ul
-#   ./convert2ulaw.sh -f announcement.wav existing_file.ul
+#   ./convert2ulaw.sh -f -s -g announcement.wav existing_file.ul
+#   ./convert2ulaw.sh -D announcement.wav  # Delete input after conversion
 #   ./convert2ulaw.sh -s announcement.mp3 custom_name.ul
 #
 #   # With custom silence settings via environment variables:
@@ -56,6 +58,9 @@ STRIP_SILENCE=0
 
 # Gain normalization flag (0 = no gain, 1 = apply gain normalization)
 GAIN_NORMALIZE=0
+
+# Delete input file flag (0 = keep input, 1 = delete input after successful conversion)
+DELETE_INPUT=0
 
 # Set silence parameters from environment variables or use defaults
 SILENCE_DURATION=${CONVERT_SILENCE_DURATION:-0.15}
@@ -87,12 +92,13 @@ fi
 # Display usage information and exit
 usage() {
     cat <<EOF
-Usage: $0 [-f] [-s] [-g] <input_audio_file> [output_filename]
+Usage: $0 [-f] [-s] [-g] [-D] <input_audio_file> [output_filename]
 
 Options:
   -f    Overwrite output file if it exists
   -s    Strip leading and trailing silence (default: off)
   -g    Enable gain normalization (default: off)
+  -D    Delete input file after successful conversion (default: off)
 EOF
     exit 1
 }
@@ -104,11 +110,12 @@ error() {
 }
 
 # Parse command line options using getopts
-while getopts ":fsg" opt; do
+while getopts ":fsgD" opt; do
     case "${opt}" in
         f) FORCE=1 ;;  # Set force flag if -f option is provided
         s) STRIP_SILENCE=1 ;;  # Set strip silence flag if -s option is provided
         g) GAIN_NORMALIZE=1 ;;  # Set gain normalization flag if -g option is provided
+        D) DELETE_INPUT=1 ;;  # Set delete input flag if -D option is provided
         *) usage ;;    # Show usage for any other option
     esac
 done
@@ -198,6 +205,15 @@ fi
 
 # Clear the trap since we successfully completed
 trap - EXIT INT TERM
+
+# Delete input file if -D flag was used
+if [[ ${DELETE_INPUT} -eq 1 ]]; then
+    if ! rm -f -- "${INPUT_FILE}"; then
+        echo "Warning: Failed to delete input file: ${INPUT_FILE}" >&2
+    else
+        echo "Input file deleted: ${INPUT_FILE}"
+    fi
+fi
 
 # Display success message and output file location
 echo "Conversion successful. Output file: ${OUTPUT_FILE}"
